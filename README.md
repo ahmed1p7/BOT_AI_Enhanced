@@ -14,6 +14,7 @@ An advanced, multi-functional WhatsApp bot that runs on Vercel. This bot offers 
 - ✅ REST API endpoints
 - ✅ Auto-reconnection
 - ✅ Message storage
+- ✅ Advanced Leveling System (XP, Ranks, Leaderboard)
 
 ## Commands
 
@@ -21,6 +22,8 @@ An advanced, multi-functional WhatsApp bot that runs on Vercel. This bot offers 
 - `!ping` - Check bot status
 - `!info` - Show bot information
 - `!help` - Show help message
+- `!rank` - View your current level, XP, and rank
+- `!top` - View the global leaderboard
 
 ### Media Commands
 - `!yt [URL]` - Download YouTube video
@@ -55,6 +58,16 @@ An advanced, multi-functional WhatsApp bot that runs on Vercel. This bot offers 
 - `!dice [bet_amount]` - Play Dice Game with betting
 - `!chain` - Start Word Chain Game
 - `!chain [word]` - Add a word to the chain
+
+## 🎮 Leveling System
+
+The bot now features an advanced leveling system:
+- **XP Gain**: Users earn XP for every message they send.
+- **Anti-Spam**: XP is limited to once every 10 seconds to prevent spamming.
+- **Ranks**: Users progress through various ranks from "Beginner" to "God of War".
+- **Commands**:
+  - `!rank`: View your current level, XP, and rank.
+  - `!top`: View the global leaderboard.
 
 ## Deployment
 

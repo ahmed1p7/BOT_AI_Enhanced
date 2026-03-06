@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { games, TicTacToe, Hangman, activeGames } = require('./games');
 const { enhancedGames } = require('./enhanced_features');
+const levels = require('./levels');
 
 // Create Express app
 const app = express();
@@ -121,6 +122,20 @@ async function connectToWhatsApp() {
             if (messageText) {
                 console.log(`Received from ${senderName} (${senderNumber}): ${messageText}`);
                 
+                // إضافة خبرة للمستخدم عند كل رسالة
+                const { leveledUp, user } = levels.addExp(senderNumber, senderName);
+                
+                // إرسال رسالة تهنئة عند ارتقاء المستوى
+                if (leveledUp) {
+                    const levelUpMsg = `
+🎊 *مبروك يا ${senderName}!* 🎊
+لقد ارتقيت إلى المستوى *${user.level}*!
+رتبتك الحالية: *${levels.getUserStats(senderNumber).rank}*
+استمر في التفاعل لتصل إلى القمة! 🚀
+                    `;
+                    await sock.sendMessage(message.key.remoteJid, { text: levelUpMsg.trim() });
+                }
+
                 // Process commands
                 await handleCommand(message, messageText.toLowerCase(), senderNumber);
             }
@@ -142,7 +157,7 @@ async function handleCommand(message, command, senderNumber) {
 • Version: 1.0.0
 • Platform: Vercel
 • Engine: Baileys/Multi-Device
-• Commands: !ping, !info, !help, !yt [url], !gpt [prompt]
+• Commands: !ping, !info, !help, !yt [url], !gpt [prompt], !rank, !top
 • Status: Online ✅
         `;
         await sock.sendMessage(senderJid, { text: infoMessage.trim() });
@@ -155,6 +170,8 @@ async function handleCommand(message, command, senderNumber) {
 • !ping - Check bot status
 • !info - Show bot information
 • !help - Show this help message
+• !rank - عرض مستواك ورتبتك الحالية
+• !top - عرض قائمة المتصدرين في البوت
 
 *Media Commands:*
 • !yt [URL] - Download YouTube video
@@ -179,6 +196,9 @@ More features coming soon! 💫
             return;
         }
         
+        // مكافأة خبرة لاستخدام أوامر التحميل
+        levels.addExp(senderNumber, message.pushName || 'User', 15);
+        
         // Simple YouTube download placeholder
         await sock.sendMessage(senderJid, { text: `🎬 Attempting to download YouTube video: ${url}\n⏳ This might take a moment...` });
     }
@@ -189,8 +209,45 @@ More features coming soon! 💫
             return;
         }
         
+        // مكافأة خبرة لاستخدام الذكاء الاصطناعي
+        levels.addExp(senderNumber, message.pushName || 'User', 10);
+        
         // Placeholder for OpenAI integration
         await sock.sendMessage(senderJid, { text: `🤖 AI Response: This would be processed by OpenAI API with your prompt: "${prompt}"` });
+    }
+    else if (command.startsWith('!rank')) {
+        const stats = levels.getUserStats(senderNumber);
+        if (!stats) {
+            await sock.sendMessage(senderJid, { text: '❌ لم يتم العثور على بيانات لك بعد. أرسل بعض الرسائل أولاً!' });
+            return;
+        }
+
+        const rankMsg = `
+👤 *ملف المستخدم: ${stats.name}*
+━━━━━━━━━━━━━━
+⭐ المستوى: *${stats.level}*
+🎖️ الرتبة: *${stats.rank}*
+📊 الخبرة: *${stats.exp} / ${stats.nextLevelExp}* (${stats.progress}%)
+💬 إجمالي الرسائل: *${stats.messages}*
+✨ إجمالي الخبرة: *${stats.totalExp}*
+━━━━━━━━━━━━━━
+        `;
+        await sock.sendMessage(senderJid, { text: rankMsg.trim() });
+    }
+    else if (command.startsWith('!top')) {
+        const leaderboard = levels.getLeaderboard(10);
+        if (leaderboard.length === 0) {
+            await sock.sendMessage(senderJid, { text: '❌ لا يوجد متصدرون حالياً.' });
+            return;
+        }
+
+        let topMsg = '🏆 *قائمة المتصدرين في البوت* 🏆\n\n';
+        leaderboard.forEach(u => {
+            topMsg += `${u.rank}. *${u.name}* - لفل ${u.level} (${u.rankName})\n`;
+        });
+        topMsg += '\nكن نشطاً لتظهر في القائمة! 🔥';
+        
+        await sock.sendMessage(senderJid, { text: topMsg.trim() });
     }
     else if (command.startsWith('!groupinfo') && senderJid.includes('@g.us')) {
         const groupMetadata = await sock.groupMetadata(senderJid);
